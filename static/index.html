@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kilo Router</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230ea5e9'/%3E%3Cpath d='M13 4 6 13h5l-1 7 8-10h-5l1-6z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #070b13;
+    --panel: #0e1626;
+    --panel2: #0a1220;
+    --border: #1c2940;
+    --border2: #263854;
+    --text: #e8eef8;
+    --muted: #8a99b3;
+    --accent: #38bdf8;
+    --accent2: #6366f1;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background:
+      radial-gradient(900px 480px at 88% -12%, rgba(14, 116, 165, .32) 0%, transparent 60%),
+      radial-gradient(760px 420px at -8% 8%, rgba(99, 102, 241, .16) 0%, transparent 60%),
+      var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: rgba(56, 189, 248, .3); }
+  .ic { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .ic-sm { width: 15px; height: 15px; }
+  .ic-lg { width: 22px; height: 22px; }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 20px 20px 48px; }
+
+  /* ---------- header ---------- */
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding: 4px 2px 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
+    box-shadow: 0 8px 26px rgba(14, 165, 233, .38), inset 0 1px 0 rgba(255, 255, 255, .25);
+  }
+  .brand h1 { font-size: 19px; margin: 0; letter-spacing: .2px; font-weight: 700; }
+  .brand small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px;
+    border: 1px solid var(--border); background: rgba(14, 22, 38, .85); font-size: 12.5px;
+    white-space: nowrap; color: var(--text);
+  }
+  .pill .ic { width: 14px; height: 14px; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .pill.good .dot { background: var(--green); box-shadow: 0 0 9px var(--green); }
+  .pill.good .ic { color: var(--green); }
+  .pill.warn .dot { background: var(--amber); box-shadow: 0 0 9px var(--amber); }
+  .pill.warn .ic { color: var(--amber); }
+  .pill.bad .dot { background: var(--red); box-shadow: 0 0 9px var(--red); }
+  .pill.bad .ic { color: var(--red); }
+  .pill.info .dot { background: var(--accent); box-shadow: 0 0 9px var(--accent); }
+  .pill.info .ic { color: var(--accent); }
+
+  /* ---------- tiles ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .tile {
+    position: relative; overflow: hidden;
+    background: linear-gradient(180deg, rgba(19, 29, 48, .92), rgba(12, 19, 32, .92));
+    border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px;
+  }
+  .tile::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, .5), transparent); opacity: .7;
+  }
+  .tile .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .tile .k { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: .7px; font-weight: 600; }
+  .tile .ico {
+    width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+    background: rgba(56, 189, 248, .1); color: var(--accent); border: 1px solid rgba(56, 189, 248, .18);
+  }
+  .tile .ico.green { background: rgba(52, 211, 153, .1); color: var(--green); border-color: rgba(52, 211, 153, .2); }
+  .tile .ico.amber { background: rgba(251, 191, 36, .1); color: var(--amber); border-color: rgba(251, 191, 36, .2); }
+  .tile .ico.purple { background: rgba(167, 139, 250, .1); color: var(--purple); border-color: rgba(167, 139, 250, .2); }
+  .tile .v { font-size: 25px; font-weight: 700; margin-top: 8px; font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+  .tile .s { color: var(--muted); font-size: 12px; margin-top: 1px; }
+  .tile .v.accent { color: var(--accent); }
+  .tile .v.green { color: var(--green); }
+  .tile .v.amber { color: var(--amber); }
+  .tile .v.red { color: var(--red); }
+
+  /* ---------- layout / cards ---------- */
+  .layout { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .card {
+    background: linear-gradient(180deg, rgba(16, 25, 42, .9), rgba(11, 18, 31, .9));
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 17px; box-shadow: 0 12px 34px rgba(0, 0, 0, .22);
+  }
+  .card h2 {
+    font-size: 12.5px; text-transform: uppercase; letter-spacing: .9px; color: #b6c4da;
+    margin: 0 0 12px; display: flex; align-items: center; gap: 8px; font-weight: 700;
+  }
+  .card h2 .ic { color: var(--accent); }
+  .card h2 .hint { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12px; color: var(--muted); }
+
+  /* ---------- egress ---------- */
+  .egress-row { display: flex; align-items: flex-start; gap: 11px; padding: 10px 0; }
+  .egress-row + .egress-row { border-top: 1px dashed var(--border); }
+  .egress-ico {
+    width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none;
+    background: #0a1322; border: 1px solid var(--border2); color: var(--accent);
+  }
+  .egress-ico.tor { color: var(--purple); }
+  .egress-main { flex: 1; min-width: 0; }
+  .egress-title { font-weight: 600; }
+  .egress-sub { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .bar { height: 6px; background: #08101d; border-radius: 999px; overflow: hidden; margin-top: 8px; border: 1px solid var(--border); }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #fbbf24, #f87171); transition: width .4s; }
+
+  .mini-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+  .mini { background: var(--panel2); border: 1px solid var(--border); border-radius: 11px; padding: 9px 11px; }
+  .mini .k { color: var(--muted); font-size: 11px; }
+  .mini .v { font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+
+  /* ---------- forms ---------- */
+  label.f { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; font-weight: 500; }
+  input[type=text], input[type=password], input[type=number], textarea {
+    width: 100%; background: #081120; color: var(--text); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 11px; font: inherit; outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  input::placeholder, textarea::placeholder { color: #5d6d86; }
+  input:focus, textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, .18); }
+  textarea { resize: vertical; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .check { display: flex; align-items: center; gap: 9px; margin: 10px 0 2px; font-size: 13px; cursor: pointer; user-select: none; }
+  .check input { width: 16px; height: 16px; accent-color: #0ea5e9; }
+  .help { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+  .help code, .footer-note code { font-family: var(--mono); font-size: 11px; background: #0a1424; border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    background: #16233a; color: var(--text); border: 1px solid var(--border2); border-radius: 10px;
+    padding: 8px 13px; font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap;
+    transition: background .15s, border-color .15s, transform .05s, filter .15s;
+  }
+  .btn:hover { background: #1b2b47; border-color: #35507a; }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .btn.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: transparent; color: #fff; }
+  .btn.primary:hover { filter: brightness(1.12); }
+  .btn.danger { background: #2b1318; border-color: #5b1d27; color: #fca5a5; }
+  .btn.danger:hover { background: #3a171e; border-color: #7f2532; }
+  .btn.warn { background: #2a2011; border-color: #5b431d; color: #fcd34d; }
+  .btn.warn:hover { background: #362912; }
+  .btn.small { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+  .btn.icon { padding: 6px; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+  /* ---------- api keys ---------- */
+  .key-new {
+    display: none; margin-top: 12px; padding: 11px 12px; border-radius: 12px;
+    background: rgba(52, 211, 153, .08); border: 1px solid rgba(52, 211, 153, .35);
+  }
+  .key-new.on { display: block; }
+  .key-new .t { display: flex; align-items: center; gap: 7px; color: #86efac; font-size: 12px; font-weight: 600; margin-bottom: 7px; }
+  .key-new .row { display: flex; gap: 8px; align-items: center; }
+  .key-new code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: var(--mono); font-size: 12px; color: #d1fae5; }
+  .key-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .key-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 11px; border-radius: 12px;
+    background: var(--panel2); border: 1px solid var(--border);
+  }
+  .key-item.off { opacity: .6; }
+  .key-ico { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none; background: rgba(56, 189, 248, .1); color: var(--accent); border: 1px solid rgba(56, 189, 248, .2); }
+  .key-main { flex: 1; min-width: 0; }
+  .key-name { font-weight: 600; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .key-token { font-family: var(--mono); font-size: 11.5px; color: #9fb3cd; overflow-wrap: anywhere; }
+  .key-meta { color: var(--muted); font-size: 11.5px; margin-top: 1px; }
+  .key-actions { display: flex; gap: 6px; flex: none; }
+  .keys-empty { text-align: center; color: var(--muted); padding: 16px 10px; border: 1px dashed var(--border); border-radius: 12px; margin-top: 12px; font-size: 12.5px; }
+  .key-form { display: flex; gap: 8px; margin-top: 10px; }
+  .key-form input { flex: 1; }
+  .warn-banner {
+    display: none; align-items: flex-start; gap: 8px; margin-top: 10px; padding: 9px 11px; border-radius: 11px;
+    background: rgba(251, 191, 36, .08); border: 1px solid rgba(251, 191, 36, .3); color: #fde68a; font-size: 12px;
+  }
+  .warn-banner.on { display: flex; }
+
+  /* ---------- progress ---------- */
+  .progress { display: none; margin-top: 10px; }
+  .progress.on { display: block; }
+  .progress .bar > i { background: linear-gradient(90deg, #38bdf8, #6366f1); width: 0; }
+
+  /* ---------- table ---------- */
+  .table-wrap { max-height: 470px; overflow: auto; margin-top: 12px; border: 1px solid var(--border); border-radius: 12px; background: rgba(8, 15, 27, .4); }
+  table { width: 100%; min-width: 800px; border-collapse: collapse; font-size: 12.5px; }
+  th {
+    position: sticky; top: 0; z-index: 1; background: #111b2e; color: var(--muted); font-weight: 600;
+    text-align: left; padding: 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .5px;
+    border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  td { padding: 9px 10px; border-bottom: 1px solid rgba(28, 41, 64, .65); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(56, 189, 248, .035); }
+  .pw { min-width: 230px; max-width: 380px; overflow-wrap: anywhere; }
+  .pw .u { font-family: var(--mono); font-size: 12px; color: #d5deec; }
+  .pw .m { color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 600; white-space: nowrap; border: 1px solid transparent;
+  }
+  .badge .ic { width: 12px; height: 12px; }
+  .badge.alive { background: rgba(52, 211, 153, .12); color: #86efac; border-color: rgba(52, 211, 153, .3); }
+  .badge.dead { background: rgba(248, 113, 113, .12); color: #fca5a5; border-color: rgba(248, 113, 113, .3); }
+  .badge.unknown { background: rgba(148, 163, 184, .12); color: #cbd5e1; border-color: rgba(148, 163, 184, .25); }
+  .badge.cool { background: rgba(251, 191, 36, .14); color: #fcd34d; border-color: rgba(251, 191, 36, .35); }
+  .badge.scheme { background: rgba(167, 139, 250, .12); color: #c4b5fd; border-color: rgba(167, 139, 250, .3); font-family: var(--mono); }
+  .badge.off { background: rgba(148, 163, 184, .12); color: #94a3b8; border-color: rgba(148, 163, 184, .25); }
+  .num { font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  .empty { padding: 28px 12px; text-align: center; color: var(--muted); font-size: 12.5px; }
+
+  /* ---------- logs ---------- */
+  .logs { display: flex; flex-direction: column; gap: 5px; max-height: 320px; overflow: auto; font-size: 12.5px; }
+  .log { display: flex; gap: 8px; align-items: baseline; padding: 6px 9px; border-radius: 9px; background: rgba(8, 15, 27, .55); }
+  .log time { color: var(--muted); font-family: var(--mono); font-size: 11px; flex: none; }
+  .log .lv { flex: none; font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 1px 5px; border-radius: 5px; background: #16263f; color: #93c5fd; letter-spacing: .3px; }
+  .log.warn .lv { background: #3a2a0c; color: #fcd34d; }
+  .log.error .lv { background: #3a1418; color: #fca5a5; }
+  .log .msg { overflow-wrap: anywhere; }
+
+  /* ---------- snippet / misc ---------- */
+  pre.snippet {
+    margin: 0; background: #081120; border: 1px solid var(--border); border-radius: 11px; padding: 12px 13px;
+    font-family: var(--mono); font-size: 12px; overflow: auto; color: #cfe3f7; line-height: 1.55;
+  }
+  .toast {
+    position: fixed; right: 18px; bottom: 18px; max-width: min(430px, calc(100vw - 36px));
+    display: flex; align-items: center; gap: 9px;
+    background: #14223a; border: 1px solid #2d466d; color: var(--text); border-radius: 12px;
+    padding: 11px 14px; font-size: 13px; box-shadow: 0 14px 44px rgba(0, 0, 0, .55);
+    opacity: 0; transform: translateY(10px); pointer-events: none; transition: all .2s; z-index: 50;
+  }
+  .toast .ic { color: var(--accent); }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err { border-color: #7f1d1d; }
+  .toast.err .ic { color: var(--red); }
+  .footer-note { color: var(--muted); font-size: 12px; margin-top: 10px; }
+
+  @media (max-width: 1080px) {
+    .layout { grid-template-columns: 1fr; }
+    .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 14px 11px 34px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid2 { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SVG icon sprite (no emoji) -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V10"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9S14.5 18.3 12 21c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="4"/><path d="m10.5 12.5 8-8M15 8l3 3M18 5l2 2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.7-3.3L4 9"/><path d="M4 4v5h5"/><path d="M4 13a8 8 0 0 0 14.7 3.3L20 15"/><path d="M20 20v-5h-5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12.5 5 5L20 6.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4.5 6v6c0 4.4 3.2 7.9 7.5 9 4.3-1.1 7.5-4.6 7.5-9V6L12 3z"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 5 14 2.5-7h4"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.2A10.6 10.6 0 0 1 12 6c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.5 7.7A16.6 16.6 0 0 0 2 13s3.6 7 10 7a10 10 0 0 0 4.4-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 9v5M12 17h.01"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8L7 4z"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo"><svg class="ic ic-lg"><use href="#i-bolt"/></svg></div>
+      <div>
+        <h1>Kilo Router</h1>
+        <small>Proxy router đa luồng cho Kilo Free · local → proxy → Tor</small>
+      </div>
+    </div>
+    <span class="pill" id="pillLocal"><span class="dot"></span><svg class="ic"><use href="#i-home"/></svg><span>Local IP</span></span>
+    <span class="pill" id="pillTor"><span class="dot"></span><svg class="ic"><use href="#i-globe"/></svg><span>Tor</span></span>
+    <span class="pill info" id="pillProxy"><span class="dot"></span><svg class="ic"><use href="#i-server"/></svg><span>Proxy</span></span>
+  </header>
+
+  <section class="tiles">
+    <div class="tile">
+      <div class="top"><div class="k">Tổng request</div><div class="ico"><svg class="ic"><use href="#i-activity"/></svg></div></div>
+      <div class="v" id="tReq">0</div><div class="s" id="tReqSub">0 đang xử lý</div>
+    </div>
+    <div class="tile">
+      <div class="top"><div class="k">Thành công</div><div class="ico green"><svg class="ic"><use href="#i-check"/></svg></div></div>
+      <div class="v green" id="tOk">0</div><div class="s" id="tErrSub">0 lỗi kết nối</div>
+    </div>
+    <div class="tile">
+      <div class="top"><div class="k">Bị 429</div><div class="ico amber"><svg class="ic"><use href="#i-alert"/></svg></div></div>
+      <div class="v amber" id="t429">0</div><div class="s" id="t429Sub">local 0 · proxy 0 · tor 0</div>
+    </div>
+    <div class="tile">
+      <div class="top"><div class="k">Đổi egress</div><div class="ico purple"><svg class="ic"><use href="#i-shuffle"/></svg></div></div>
+      <div class="v accent" id="tSw">0</div><div class="s" id="tRotSub">0 lần đổi Tor circuit</div>
+    </div>
+    <div class="tile">
+      <div class="top"><div class="k">Proxy sống</div><div class="ico"><svg class="ic"><use href="#i-server"/></svg></div></div>
+      <div class="v" id="tAlive">0</div><div class="s" id="tProxySub">0 proxy</div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <!-- LEFT COLUMN -->
+    <div class="col">
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-shield"/></svg>Egress hiện tại <span class="hint" id="lastCheckHint"></span></h2>
+        <div class="egress-row">
+          <div class="egress-ico"><svg class="ic"><use href="#i-home"/></svg></div>
+          <div class="egress-main">
+            <div class="egress-title" id="localTitle">Local IP</div>
+            <div class="egress-sub" id="localSub">Đang kiểm tra...</div>
+            <div class="bar" id="localBar"><i id="localBarFill"></i></div>
+          </div>
+          <button class="btn small" id="btnResetLocal" style="display:none">Bỏ chờ</button>
+        </div>
+        <div class="egress-row">
+          <div class="egress-ico tor"><svg class="ic"><use href="#i-globe"/></svg></div>
+          <div class="egress-main">
+            <div class="egress-title" id="torTitle">Tor</div>
+            <div class="egress-sub" id="torSub">—</div>
+          </div>
+          <button class="btn small" id="btnTor"><svg class="ic ic-sm"><use href="#i-refresh"/></svg>Đổi Tor IP</button>
+        </div>
+        <div class="mini-stats">
+          <div class="mini"><div class="k">Local dùng</div><div class="v" id="mLocal">0</div></div>
+          <div class="mini"><div class="k">Proxy dùng</div><div class="v" id="mProxy">0</div></div>
+          <div class="mini"><div class="k">Tor dùng</div><div class="v" id="mTor">0</div></div>
+          <div class="mini"><div class="k">Retry</div><div class="v" id="mRetry">0</div></div>
+          <div class="mini"><div class="k">Proxy đã xoá</div><div class="v" id="mRemoved">0</div></div>
+          <div class="mini"><div class="k">Lượt lọc</div><div class="v" id="mChecks">0</div></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-key"/></svg>API key <span class="hint" id="keyCountHint">0 key</span></h2>
+        <div class="help" style="margin-top:-4px">Client phải gửi key khi gọi router: header <code>Authorization: Bearer &lt;key&gt;</code> hoặc <code>x-api-key</code>.</div>
+        <div class="warn-banner" id="keyWarn">
+          <svg class="ic ic-sm"><use href="#i-alert"/></svg>
+          <span>Đang bắt buộc API key nhưng chưa có key nào hoạt động. Tạo key bên dưới, nếu không mọi request tới model sẽ bị từ chối (401).</span>
+        </div>
+        <div class="key-form">
+          <input type="text" id="keyName" placeholder="Tên key (vd: opencode, laptop...)" maxlength="60" autocomplete="off">
+          <button class="btn primary" id="btnAddKey"><svg class="ic ic-sm"><use href="#i-plus"/></svg>Tạo key</button>
+        </div>
+        <div class="key-new" id="keyNew">
+          <div class="t"><svg class="ic ic-sm"><use href="#i-check"/></svg>Đã tạo key mới. Copy ngay và lưu lại:</div>
+          <div class="row">
+            <code id="keyNewVal"></code>
+            <button class="btn small" id="btnCopyNewKey"><svg class="ic ic-sm"><use href="#i-copy"/></svg>Copy</button>
+          </div>
+        </div>
+        <div id="keyList"></div>
+        <div class="keys-empty" id="keysEmpty">Chưa có API key nào.</div>
+      </section>
+
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-sliders"/></svg>Cài đặt</h2>
+        <label class="check"><input type="checkbox" id="s_requireApiKey"> Bắt buộc API key khi client gọi router</label>
+        <label class="check"><input type="checkbox" id="s_torEnabled"> Dùng Tor khi local bị 429 và hết proxy sống</label>
+        <div class="grid2">
+          <div><label class="f" for="s_torAddr">Tor SOCKS addr</label><input type="text" id="s_torAddr" placeholder="127.0.0.1:9050"></div>
+          <div><label class="f" for="s_torControl">Tor control addr</label><input type="text" id="s_torControl" placeholder="127.0.0.1:9051"></div>
+          <div><label class="f" for="s_torPassword">Tor control password</label><input type="password" id="s_torPassword" placeholder="(không bắt buộc)" autocomplete="new-password"></div>
+          <div><label class="f" for="s_torCookie">Tor cookie file</label><input type="text" id="s_torCookie" placeholder="(tự dò cookie)"></div>
+        </div>
+        <div class="help">Đổi Tor IP dùng lệnh <code>SIGNAL NEWNYM</code> qua control port. Cần bật <code>ControlPort 9051</code> trong torrc.</div>
+        <div class="grid2">
+          <div><label class="f" for="s_localCooldown">Cooldown local khi 429 (giây)</label><input type="number" id="s_localCooldown" min="0" step="1"></div>
+          <div><label class="f" for="s_proxyCooldown">Cooldown proxy khi 429 (giây)</label><input type="number" id="s_proxyCooldown" min="0" step="1"></div>
+          <div><label class="f" for="s_checkInterval">Chu kỳ lọc proxy (giây)</label><input type="number" id="s_checkInterval" min="0" step="1"></div>
+          <div><label class="f" for="s_checkTimeout">Timeout kiểm tra (giây)</label><input type="number" id="s_checkTimeout" min="1" step="1"></div>
+          <div><label class="f" for="s_checkConcurrency">Luồng kiểm tra</label><input type="number" id="s_checkConcurrency" min="1" step="1"></div>
+          <div><label class="f" for="s_removeAfter">Xoá proxy sau N lần lỗi</label><input type="number" id="s_removeAfter" min="1" step="1"></div>
+          <div><label class="f" for="s_maxAttempts">Số lần thử tối đa / request</label><input type="number" id="s_maxAttempts" min="1" step="1"></div>
+          <div><label class="f" for="s_torRetries">Số lần thử lại qua Tor</label><input type="number" id="s_torRetries" min="1" step="1"></div>
+        </div>
+        <label class="f" for="s_checkURL">URL dùng để kiểm tra proxy sống</label>
+        <input type="text" id="s_checkURL">
+        <div class="grid2">
+          <div><label class="f" for="s_upstreamBase">Upstream base URL</label><input type="text" id="s_upstreamBase"></div>
+          <div><label class="f" for="s_upstreamKey">Upstream API key</label><input type="text" id="s_upstreamKey"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btnSave"><svg class="ic ic-sm"><use href="#i-check"/></svg>Lưu cài đặt</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-terminal"/></svg>Cấu hình opencode <span class="hint">trỏ vào router này</span></h2>
+        <pre class="snippet" id="snippet"></pre>
+        <div class="btn-row">
+          <button class="btn small" id="btnCopy"><svg class="ic ic-sm"><use href="#i-copy"/></svg>Copy JSON</button>
+        </div>
+        <div class="footer-note">Router nhận mọi path (kể cả <code>/v1/chat/completions</code>) và chuyển tiếp nguyên gốc tới upstream, nên tool call / function calling, stream SSE và mọi tham số <code>tools</code>, <code>tool_choice</code> đều đi qua đầy đủ.</div>
+      </section>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div class="col">
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-server"/></svg>Proxy <span class="hint" id="proxyCountHint"></span></h2>
+        <label class="f" for="proxyInput">Thêm proxy (mỗi dòng một proxy; hỗ trợ http, https, socks4/4a, socks5/5h)</label>
+        <textarea id="proxyInput" rows="4" spellcheck="false" placeholder="http://user:pass@1.2.3.4:8080&#10;socks5://5.6.7.8:1080&#10;socks4://user@9.10.11.12:4145&#10;user:pass@1.2.3.4:3128&#10;1.2.3.4:8080&#10;1.2.3.4:8080:user:pass"></textarea>
+        <div class="btn-row">
+          <button class="btn primary" id="btnAdd"><svg class="ic ic-sm"><use href="#i-plus"/></svg>Thêm proxy</button>
+          <button class="btn" id="btnCheck"><svg class="ic ic-sm"><use href="#i-play"/></svg>Kiểm tra tất cả</button>
+          <button class="btn warn" id="btnPrune"><svg class="ic ic-sm"><use href="#i-filter"/></svg>Xoá proxy chết</button>
+          <button class="btn danger" id="btnClear"><svg class="ic ic-sm"><use href="#i-trash"/></svg>Xoá tất cả</button>
+        </div>
+        <div class="progress" id="checkProgress">
+          <div class="egress-sub" id="checkProgressText" style="margin-top:8px">Đang kiểm tra...</div>
+          <div class="bar"><i id="checkBarFill"></i></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Proxy</th>
+                <th>Trạng thái</th>
+                <th>Ping</th>
+                <th>Dùng</th>
+                <th>429</th>
+                <th>Kiểm tra lần cuối</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="proxyTable">
+              <tr><td colspan="8" class="empty">Chưa có proxy nào. Dán danh sách proxy ở trên rồi bấm “Thêm proxy”.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="footer-note">Proxy chết bị xoá tự động sau số lần lỗi ở cài đặt. Proxy bị 429 được tạm nghỉ theo cooldown rồi tự dùng lại.</div>
+      </section>
+
+      <section class="card">
+        <h2><svg class="ic"><use href="#i-list"/></svg>Nhật ký</h2>
+        <div class="logs" id="logs"><div class="empty">Chưa có log.</div></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><svg class="ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
+
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const icon = (name, cls) => '<svg class="ic ' + (cls || "") + '"><use href="#i-' + name + '"/></svg>';
+  const origin = location.origin;
+
+  let state = null;
+  let formLoaded = false;
+  let toastTimer = null;
+  let lastSnippet = "";
+
+  function activeKeys() {
+    return ((state && state.apiKeys) || []).filter((k) => !k.disabled);
+  }
+
+  function buildSnippet() {
+    const keys = activeKeys();
+    const apiKey = keys.length ? keys[0].key : (state && state.settings && state.settings.requireApiKey ? "YOUR_API_KEY" : "anonymous");
+    return {
+      "$schema": "https://opencode.ai/config.json",
+      providers: {
+        kilofree: {
+          name: "Kilo Free",
+          package: "@opencode/ai/providers/openai-compatible",
+          settings: {
+            baseURL: origin,
+            apiKey: apiKey
+          },
+          models: { "kilo-auto/free": {} }
+        }
+      }
+    };
+  }
+
+  function toast(msg, isErr) {
+    $("toastIcon").innerHTML = '<use href="#i-' + (isErr ? "alert" : "check") + '"/>';
+    $("toastText").textContent = msg;
+    const t = $("toast");
+    t.className = "toast show" + (isErr ? " err" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.className = "toast" + (isErr ? " err" : ""); }, 3200);
+  }
+
+  async function api(path, opts) {
+    const res = await fetch(path, Object.assign({ headers: { "Content-Type": "application/json" } }, opts || {}));
+    let data = null;
+    try { data = await res.json(); } catch (e) { data = null; }
+    if (!res.ok) {
+      const msg = (data && (data.error || data.message)) || ("HTTP " + res.status);
+      throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+    }
+    return data;
+  }
+
+  function fmtNum(n) {
+    n = Number(n || 0);
+    return n.toLocaleString("vi-VN");
+  }
+  function fmtDur(sec) {
+    sec = Math.max(0, Math.floor(Number(sec || 0)));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    const p = (x) => String(x).padStart(2, "0");
+    return h > 0 ? h + ":" + p(m) + ":" + p(s) : p(m) + ":" + p(s);
+  }
+  function remaining(iso) {
+    if (!iso) return 0;
+    const t = new Date(iso).getTime();
+    if (!isFinite(t) || t < 1e12) return 0;
+    return Math.max(0, Math.ceil((t - Date.now()) / 1000));
+  }
+  function validDate(d) {
+    if (!d) return false;
+    const t = new Date(d);
+    return !isNaN(t.getTime()) && t.getFullYear() > 1;
+  }
+  function clock(d) {
+    if (!validDate(d)) return "—";
+    return new Date(d).toLocaleTimeString("vi-VN", { hour12: false });
+  }
+  function ago(d) {
+    if (!validDate(d)) return "—";
+    const s = Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / 1000));
+    if (s < 5) return "vừa xong";
+    if (s < 60) return s + " giây trước";
+    if (s < 3600) return Math.floor(s / 60) + " phút trước";
+    if (s < 86400) return Math.floor(s / 3600) + " giờ trước";
+    return Math.floor(s / 86400) + " ngày trước";
+  }
+  function maskKey(k) {
+    if (!k) return "";
+    if (k.length <= 14) return k;
+    return k.slice(0, 9) + "••••" + k.slice(-4);
+  }
+  async function copyText(text, okMsg) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast(okMsg || "Đã copy.");
+    } catch (e) {
+      toast("Không copy tự động được, hãy chọn và copy thủ công.", true);
+    }
+  }
+
+  function fillForm(s) {
+    $("s_requireApiKey").checked = !!s.requireApiKey;
+    $("s_torEnabled").checked = !!s.torEnabled;
+    $("s_torAddr").value = s.torAddr || "";
+    $("s_torControl").value = s.torControl || "";
+    $("s_torPassword").value = s.torPassword || "";
+    $("s_torCookie").value = s.torCookieFile || "";
+    $("s_localCooldown").value = s.localCooldownSec;
+    $("s_proxyCooldown").value = s.proxyCooldownSec;
+    $("s_checkInterval").value = s.checkIntervalSec;
+    $("s_checkTimeout").value = s.checkTimeoutSec;
+    $("s_checkConcurrency").value = s.checkConcurrency;
+    $("s_removeAfter").value = s.removeAfter;
+    $("s_maxAttempts").value = s.maxAttempts;
+    $("s_torRetries").value = s.torRetries;
+    $("s_checkURL").value = s.checkURL || "";
+    $("s_upstreamBase").value = s.upstreamBase || "";
+    $("s_upstreamKey").value = s.upstreamKey || "";
+    formLoaded = true;
+  }
+
+  function renderKeys(keys) {
+    const list = $("keyList");
+    $("keyCountHint").textContent = keys.length + " key";
+    $("keysEmpty").style.display = keys.length ? "none" : "";
+    const active = keys.filter((k) => !k.disabled).length;
+    $("keyWarn").classList.toggle("on", !!state.settings.requireApiKey && active === 0);
+    list.innerHTML = keys.map((k) => {
+      const status = k.disabled
+        ? '<span class="badge off">' + icon("eye-off") + 'ĐÃ TẮT</span>'
+        : '<span class="badge alive">' + icon("eye") + 'HOẠT ĐỘNG</span>';
+      return '<div class="key-item' + (k.disabled ? " off" : "") + '">' +
+        '<div class="key-ico">' + icon("key") + '</div>' +
+        '<div class="key-main">' +
+          '<div class="key-name">' + esc(k.name) + status + '</div>' +
+          '<div class="key-token">' + esc(k.key) + '</div>' +
+          '<div class="key-meta">Dùng ' + fmtNum(k.uses) + ' lần · tạo ' + ago(k.createdAt) +
+            (validDate(k.lastUsed) ? ' · dùng lần cuối ' + ago(k.lastUsed) : ' · chưa dùng') + '</div>' +
+        '</div>' +
+        '<div class="key-actions">' +
+          '<button class="btn small icon key-copy" data-key="' + esc(k.key) + '" title="Copy key">' + icon("copy", "ic-sm") + '</button>' +
+          '<button class="btn small icon key-toggle" data-id="' + esc(k.id) + '" title="' + (k.disabled ? "Bật key" : "Tắt key") + '">' + icon(k.disabled ? "power" : "eye-off", "ic-sm") + '</button>' +
+          '<button class="btn small icon danger key-del" data-id="' + esc(k.id) + '" title="Xoá key">' + icon("trash", "ic-sm") + '</button>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+  }
+
+  function render() {
+    if (!state) return;
+    const st = state.stats;
+    const local = state.local;
+    const tor = state.tor;
+    const proxies = state.proxies || [];
+    const keys = state.apiKeys || [];
+    const alive = proxies.filter((p) => p.status === "alive").length;
+    const dead = proxies.filter((p) => p.status === "dead").length;
+    const unknown = proxies.length - alive - dead;
+
+    // Tiles
+    $("tReq").textContent = fmtNum(st.requests);
+    $("tReqSub").textContent = fmtNum(st.inFlight) + " request đang xử lý";
+    $("tOk").textContent = fmtNum(st.success);
+    $("tErrSub").textContent = fmtNum(st.errors) + " lỗi kết nối";
+    $("t429").textContent = fmtNum(st.rateLimited);
+    $("t429Sub").textContent = "local " + fmtNum(st.local429) + " · proxy " + fmtNum(st.proxy429) + " · tor " + fmtNum(st.tor429);
+    $("tSw").textContent = fmtNum(st.egressSwitches);
+    $("tRotSub").textContent = fmtNum(st.torRotations) + " lần đổi Tor circuit";
+    $("tAlive").textContent = fmtNum(alive) + (alive ? " / " + fmtNum(proxies.length) : "");
+    $("tAlive").className = "v " + (alive > 0 ? "green" : (proxies.length ? "amber" : ""));
+    $("tProxySub").textContent = alive + " sống · " + dead + " chết · " + unknown + " chưa kiểm tra";
+
+    // Header pills
+    const pillLocal = $("pillLocal");
+    if (local.blocked) {
+      pillLocal.className = "pill warn";
+      pillLocal.lastElementChild.textContent = "Local IP: chờ " + fmtDur(remaining(local.blockedUntil));
+    } else {
+      pillLocal.className = "pill good";
+      pillLocal.lastElementChild.textContent = "Local IP: ưu tiên";
+    }
+    const pillTor = $("pillTor");
+    if (!tor.enabled) {
+      pillTor.className = "pill";
+      pillTor.lastElementChild.textContent = "Tor: tắt";
+    } else if (tor.lastError) {
+      pillTor.className = "pill bad";
+      pillTor.lastElementChild.textContent = "Tor: lỗi";
+    } else {
+      pillTor.className = "pill info";
+      pillTor.lastElementChild.textContent = "Tor: " + tor.addr;
+    }
+    const pillProxy = $("pillProxy");
+    pillProxy.className = "pill " + (alive > 0 ? "good" : (proxies.length ? "warn" : ""));
+    pillProxy.lastElementChild.textContent = "Proxy: " + alive + " sống / " + proxies.length;
+    $("lastCheckHint").textContent = validDate(state.lastCheck) ? "Lọc gần nhất: " + clock(state.lastCheck) : "";
+
+    // Egress card
+    if (local.blocked) {
+      const rem = remaining(local.blockedUntil);
+      $("localTitle").textContent = "Local IP đang tạm nghỉ (bị 429)";
+      $("localSub").textContent = "Tự quay lại ưu tiên sau " + fmtDur(rem) + " (lúc " + clock(local.blockedUntil) + "). Trong lúc đó dùng proxy/Tor.";
+      const tot = Math.max(1, local.cooldownSec || 1);
+      $("localBarFill").style.width = Math.min(100, Math.max(0, (rem / tot) * 100)) + "%";
+      $("localBar").style.display = "block";
+      $("btnResetLocal").style.display = "";
+    } else {
+      $("localTitle").textContent = "Ưu tiên Local IP";
+      $("localSub").textContent = "Mọi request đi trực tiếp bằng IP local. Khi gặp 429, router tự chuyển sang proxy rồi Tor.";
+      $("localBar").style.display = "none";
+      $("btnResetLocal").style.display = "none";
+    }
+    $("torTitle").textContent = tor.enabled ? "Tor dự phòng" : "Tor đang tắt";
+    let torSub = tor.enabled ? ("SOCKS " + tor.addr + " · control " + tor.control) : "Bật trong cài đặt để dùng Tor khi local bị 429.";
+    if (validDate(tor.lastRotate)) torSub += " · đổi circuit lúc " + clock(tor.lastRotate);
+    if (tor.lastError) torSub += " · lỗi: " + tor.lastError;
+    $("torSub").textContent = torSub;
+    $("btnTor").disabled = !tor.enabled;
+
+    $("mLocal").textContent = fmtNum(st.localUsed);
+    $("mProxy").textContent = fmtNum(st.proxyUsed);
+    $("mTor").textContent = fmtNum(st.torUsed);
+    $("mRetry").textContent = fmtNum(st.retries);
+    $("mRemoved").textContent = fmtNum(st.proxiesRemoved);
+    $("mChecks").textContent = fmtNum(st.checksRun);
+
+    // Settings form (only first load; avoid overwriting edits)
+    if (!formLoaded) fillForm(state.settings);
+
+    // API keys
+    renderKeys(keys);
+    const snippetNow = JSON.stringify(buildSnippet(), null, 2);
+    if (snippetNow !== lastSnippet) {
+      $("snippet").textContent = snippetNow;
+      lastSnippet = snippetNow;
+    }
+
+    // Check progress
+    const prog = $("checkProgress");
+    if (state.checking) {
+      prog.classList.add("on");
+      $("checkProgressText").textContent = "Đang kiểm tra proxy sống... " + state.checkDone + " / " + state.checkTotal;
+      const pct = state.checkTotal ? Math.round((state.checkDone / state.checkTotal) * 100) : 0;
+      $("checkBarFill").style.width = pct + "%";
+    } else {
+      prog.classList.remove("on");
+    }
+    $("proxyCountHint").textContent = proxies.length + " proxy" + (state.checking ? " · đang kiểm tra" : "");
+
+    // Proxy table
+    const tbody = $("proxyTable");
+    if (!proxies.length) {
+      tbody.innerHTML = '<tr><td colspan="8" class="empty">Chưa có proxy nào. Dán danh sách proxy ở trên rồi bấm “Thêm proxy”.</td></tr>';
+    } else {
+      tbody.innerHTML = proxies.map((p, i) => {
+        let badge = p.status === "alive"
+          ? '<span class="badge alive">' + icon("check") + 'SỐNG</span>'
+          : p.status === "dead"
+            ? '<span class="badge dead">' + icon("x") + 'CHẾT</span>'
+            : '<span class="badge unknown">' + icon("clock") + 'CHƯA KIỂM TRA</span>';
+        if (p.cooldownSec > 0) badge += ' <span class="badge cool">' + icon("alert") + '429 · chờ ' + fmtDur(p.cooldownSec) + "</span>";
+        return "<tr>" +
+          '<td class="num muted">' + (i + 1) + "</td>" +
+          '<td class="pw"><div class="u">' + esc(p.url) + '</div><div class="m"><span class="badge scheme">' + esc(p.scheme) + "</span></div></td>" +
+          "<td>" + badge + "</td>" +
+          '<td class="num">' + (p.latencyMs > 0 ? fmtNum(p.latencyMs) + " ms" : '<span class="muted">—</span>') + "</td>" +
+          '<td class="num">' + fmtNum(p.uses) + "</td>" +
+          '<td class="num">' + fmtNum(p.rateLimited) + "</td>" +
+          '<td class="muted">' + ago(p.lastChecked) + "</td>" +
+          '<td><button class="btn small danger del-btn" data-id="' + esc(p.id) + '">' + icon("trash", "ic-sm") + "Xoá</button></td>" +
+          "</tr>";
+      }).join("");
+    }
+
+    // Logs
+    const logsEl = $("logs");
+    const logs = state.logs || [];
+    if (!logs.length) {
+      logsEl.innerHTML = '<div class="empty">Chưa có log.</div>';
+    } else {
+      logsEl.innerHTML = logs.map((l) =>
+        '<div class="log ' + esc(l.level) + '"><time>' + clock(l.time) + '</time><span class="lv">' + esc(l.level) + '</span><span class="msg">' + esc(l.message) + "</span></div>"
+      ).join("");
+    }
+  }
+
+  async function refresh() {
+    try {
+      state = await api("/api/state");
+      render();
+    } catch (e) {
+      console.error("refresh failed", e);
+    }
+  }
+
+  async function withButton(btn, fn) {
+    btn.disabled = true;
+    try { await fn(); } catch (e) { toast(e.message || String(e), true); }
+    finally { btn.disabled = false; refresh(); }
+  }
+
+  // ----- API keys -----
+  function showNewKey(key) {
+    $("keyNewVal").textContent = key;
+    $("keyNew").classList.add("on");
+  }
+  $("btnAddKey").addEventListener("click", () => withButton($("btnAddKey"), async () => {
+    const name = $("keyName").value.trim();
+    const res = await api("/api/keys", { method: "POST", body: JSON.stringify({ name }) });
+    $("keyName").value = "";
+    showNewKey(res.key.key);
+    toast("Đã tạo API key \"" + res.key.name + "\".");
+  }));
+  $("btnCopyNewKey").addEventListener("click", () => copyText($("keyNewVal").textContent, "Đã copy API key."));
+  $("keyName").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("btnAddKey").click(); } });
+  $("keyList").addEventListener("click", (e) => {
+    const copyBtn = e.target.closest(".key-copy");
+    if (copyBtn) { copyText(copyBtn.getAttribute("data-key"), "Đã copy API key."); return; }
+    const togBtn = e.target.closest(".key-toggle");
+    if (togBtn) {
+      withButton(togBtn, async () => {
+        await api("/api/keys/" + encodeURIComponent(togBtn.getAttribute("data-id")) + "/toggle", { method: "POST", body: "{}" });
+        toast("Đã cập nhật trạng thái key.");
+      });
+      return;
+    }
+    const delBtn = e.target.closest(".key-del");
+    if (delBtn) {
+      if (!confirm("Xoá API key này? Client dùng key này sẽ bị từ chối.")) return;
+      withButton(delBtn, async () => {
+        await api("/api/keys/" + encodeURIComponent(delBtn.getAttribute("data-id")), { method: "DELETE" });
+        $("keyNew").classList.remove("on");
+        toast("Đã xoá API key.");
+      });
+    }
+  });
+
+  // ----- proxies -----
+  $("btnAdd").addEventListener("click", () => withButton($("btnAdd"), async () => {
+    const text = $("proxyInput").value;
+    if (!text.trim()) { toast("Hãy dán ít nhất một proxy.", true); return; }
+    const res = await api("/api/proxies", { method: "POST", body: JSON.stringify({ text }) });
+    let msg = "Đã thêm " + res.added + " proxy.";
+    if (res.duplicate) msg += " Bỏ qua " + res.duplicate + " proxy trùng.";
+    if (res.invalid && res.invalid.length) msg += " " + res.invalid.length + " dòng không hợp lệ.";
+    toast(msg, res.added === 0);
+    if (res.added > 0) {
+      $("proxyInput").value = "";
+      if (res.checkStarted) toast(msg + " Đang kiểm tra proxy sống...");
+    }
+  }));
+
+  $("btnCheck").addEventListener("click", () => withButton($("btnCheck"), async () => {
+    const res = await api("/api/check", { method: "POST", body: "{}" });
+    toast(res.started ? "Đã bắt đầu kiểm tra proxy sống." : "Không có proxy nào hoặc đang kiểm tra rồi.");
+  }));
+
+  $("btnPrune").addEventListener("click", () => withButton($("btnPrune"), async () => {
+    const res = await api("/api/prune", { method: "POST", body: "{}" });
+    toast(res.removed > 0 ? "Đã xoá " + res.removed + " proxy chết." : "Không có proxy chết nào để xoá.");
+  }));
+
+  $("btnClear").addEventListener("click", () => withButton($("btnClear"), async () => {
+    if (!confirm("Xoá tất cả proxy?")) return;
+    const res = await api("/api/proxies/clear", { method: "POST", body: "{}" });
+    toast("Đã xoá " + res.removed + " proxy.");
+  }));
+
+  $("proxyTable").addEventListener("click", (e) => {
+    const btn = e.target.closest(".del-btn");
+    if (!btn) return;
+    withButton(btn, async () => {
+      await api("/api/proxies/" + encodeURIComponent(btn.getAttribute("data-id")), { method: "DELETE" });
+      toast("Đã xoá proxy.");
+    });
+  });
+
+  // ----- settings -----
+  $("btnSave").addEventListener("click", () => withButton($("btnSave"), async () => {
+    const num = (id) => {
+      const v = parseInt($(id).value, 10);
+      return isNaN(v) ? 0 : v;
+    };
+    const payload = {
+      requireApiKey: $("s_requireApiKey").checked,
+      torEnabled: $("s_torEnabled").checked,
+      torAddr: $("s_torAddr").value.trim(),
+      torControl: $("s_torControl").value.trim(),
+      torPassword: $("s_torPassword").value,
+      torCookieFile: $("s_torCookie").value.trim(),
+      localCooldownSec: num("s_localCooldown"),
+      proxyCooldownSec: num("s_proxyCooldown"),
+      checkIntervalSec: num("s_checkInterval"),
+      checkTimeoutSec: num("s_checkTimeout"),
+      checkConcurrency: num("s_checkConcurrency"),
+      removeAfter: num("s_removeAfter"),
+      maxAttempts: num("s_maxAttempts"),
+      torRetries: num("s_torRetries"),
+      checkURL: $("s_checkURL").value.trim(),
+      upstreamBase: $("s_upstreamBase").value.trim(),
+      upstreamKey: $("s_upstreamKey").value.trim()
+    };
+    const res = await api("/api/settings", { method: "POST", body: JSON.stringify(payload) });
+    formLoaded = false;
+    if (res.settings) fillForm(res.settings);
+    toast("Đã lưu cài đặt.");
+  }));
+
+  $("btnTor").addEventListener("click", () => withButton($("btnTor"), async () => {
+    const res = await api("/api/tor/rotate", { method: "POST", body: "{}" });
+    if (res.ok) toast("Đã đổi Tor circuit (địa chỉ exit mới).");
+  }));
+
+  $("btnResetLocal").addEventListener("click", () => withButton($("btnResetLocal"), async () => {
+    await api("/api/local/reset", { method: "POST", body: "{}" });
+    toast("Đã bỏ cooldown local, ưu tiên local trở lại.");
+  }));
+
+  $("btnCopy").addEventListener("click", async () => {
+    const text = $("snippet").textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      toast("Đã copy cấu hình.");
+    } catch (e) {
+      const r = document.createRange();
+      r.selectNodeContents($("snippet"));
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(r);
+      toast("Đã chọn cấu hình, hãy bấm Ctrl+C.");
+    }
+  });
+
+  refresh();
+  setInterval(refresh, 1500);
+})();
+</script>
+</body>
+</html>

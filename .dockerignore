@@ -1,0 +1,12 @@
+bin/
+data/
+dist/
+.git/
+.env
+.env.*
+start.sh
+*.log
+*.tmp
+*.md
+build.sh
+ui-check.png
