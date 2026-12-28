@@ -107,7 +107,8 @@ host:port:user:pass
 
 ## Lọc proxy sống / xoá proxy chết
 
-- Trong web UI: nút **Kiểm tra tất cả** (kiểm tra ngay) và **Xoá proxy chết** (xoá tay).
+- Trong web UI: nút **Thêm proxy** (dán danh sách), **Import từ file** (chọn file `.txt`/`.csv`, tối đa 8 MB, thêm ngay),
+  nút **Kiểm tra tất cả** (kiểm tra ngay) và **Xoá proxy chết** (xoá tay).
 - Tự động: sau khi thêm proxy, router kiểm tra ngay; sau đó lọc định kỳ theo `checkIntervalSec` (mặc định 300 giây).
 - Mỗi proxy được kiểm tra bằng HTTP GET tới `checkURL` (mặc định `https://api.kilo.ai/api/gateway/models`) qua chính proxy đó.
   Có phản hồi HTTP < 500 (trừ 407) là sống. Chết `removeAfter` lần liên tiếp (mặc định 2) thì bị xoá khỏi danh sách.

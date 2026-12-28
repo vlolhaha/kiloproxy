@@ -301,6 +301,7 @@
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4v16l13-8L7 4z"/></symbol>
   <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
   <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
 </svg>
 
 <div class="wrap">
@@ -442,8 +443,10 @@
         <h2><svg class="ic"><use href="#i-server"/></svg>Proxy <span class="hint" id="proxyCountHint"></span></h2>
         <label class="f" for="proxyInput">Thêm proxy (mỗi dòng một proxy; hỗ trợ http, https, socks4/4a, socks5/5h)</label>
         <textarea id="proxyInput" rows="4" spellcheck="false" placeholder="http://user:pass@1.2.3.4:8080&#10;socks5://5.6.7.8:1080&#10;socks4://user@9.10.11.12:4145&#10;user:pass@1.2.3.4:3128&#10;1.2.3.4:8080&#10;1.2.3.4:8080:user:pass"></textarea>
+        <input type="file" id="proxyFile" accept=".txt,.csv,.list,text/plain" hidden>
         <div class="btn-row">
           <button class="btn primary" id="btnAdd"><svg class="ic ic-sm"><use href="#i-plus"/></svg>Thêm proxy</button>
+          <button class="btn" id="btnImport"><svg class="ic ic-sm"><use href="#i-upload"/></svg>Import từ file</button>
           <button class="btn" id="btnCheck"><svg class="ic ic-sm"><use href="#i-play"/></svg>Kiểm tra tất cả</button>
           <button class="btn warn" id="btnPrune"><svg class="ic ic-sm"><use href="#i-filter"/></svg>Xoá proxy chết</button>
           <button class="btn danger" id="btnClear"><svg class="ic ic-sm"><use href="#i-trash"/></svg>Xoá tất cả</button>
@@ -826,18 +829,33 @@
   });
 
   // ----- proxies -----
-  $("btnAdd").addEventListener("click", () => withButton($("btnAdd"), async () => {
-    const text = $("proxyInput").value;
-    if (!text.trim()) { toast("Hãy dán ít nhất một proxy.", true); return; }
+  async function addProxies(text) {
     const res = await api("/api/proxies", { method: "POST", body: JSON.stringify({ text }) });
     let msg = "Đã thêm " + res.added + " proxy.";
     if (res.duplicate) msg += " Bỏ qua " + res.duplicate + " proxy trùng.";
     if (res.invalid && res.invalid.length) msg += " " + res.invalid.length + " dòng không hợp lệ.";
     toast(msg, res.added === 0);
-    if (res.added > 0) {
-      $("proxyInput").value = "";
-      if (res.checkStarted) toast(msg + " Đang kiểm tra proxy sống...");
-    }
+    if (res.added > 0 && res.checkStarted) toast(msg + " Đang kiểm tra proxy sống...");
+    return res;
+  }
+
+  $("btnAdd").addEventListener("click", () => withButton($("btnAdd"), async () => {
+    const text = $("proxyInput").value;
+    if (!text.trim()) { toast("Hãy dán ít nhất một proxy.", true); return; }
+    const res = await addProxies(text);
+    if (res.added > 0) $("proxyInput").value = "";
+  }));
+
+  $("btnImport").addEventListener("click", () => $("proxyFile").click());
+  $("proxyFile").addEventListener("change", () => withButton($("btnImport"), async () => {
+    const file = $("proxyFile").files[0];
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) { toast("File quá lớn (tối đa 8 MB).", true); $("proxyFile").value = ""; return; }
+    let text = "";
+    try { text = await file.text(); } catch (e) { toast("Không đọc được file: " + (e.message || e), true); $("proxyFile").value = ""; return; }
+    $("proxyFile").value = "";
+    if (!text.trim()) { toast("File không có proxy nào.", true); return; }
+    await addProxies(text);
   }));
 
   $("btnCheck").addEventListener("click", () => withButton($("btnCheck"), async () => {
