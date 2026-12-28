@@ -1,12 +1,14 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -246,6 +248,10 @@ func (s *Server) handleProxy(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if s.handleModels(w, r) {
+		return
+	}
+
 	s.pool.beginRequest()
 	defer s.pool.endRequest()
 
@@ -258,6 +264,7 @@ func (s *Server) handleProxy(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusRequestEntityTooLarge, "request body is too large")
 		return
 	}
+	body, modelAlias := rewriteRequestModel(body)
 
 	ctx := r.Context()
 	target := s.pool.upstreamTarget(r.URL.RequestURI())
@@ -335,7 +342,7 @@ func (s *Server) handleProxy(w http.ResponseWriter, r *http.Request) {
 		}
 
 		s.pool.reportSuccess(eg)
-		writeUpstreamResponse(w, resp, eg)
+		writeUpstreamResponse(w, resp, eg, modelAlias)
 		return
 	}
 
@@ -396,7 +403,7 @@ func copyRequestHeaders(dst, src *http.Request) {
 	}
 }
 
-func writeUpstreamResponse(w http.ResponseWriter, resp *http.Response, eg egress) {
+func writeUpstreamResponse(w http.ResponseWriter, resp *http.Response, eg egress, modelAlias string) {
 	defer resp.Body.Close()
 	h := w.Header()
 	for k, vv := range resp.Header {
@@ -409,24 +416,70 @@ func writeUpstreamResponse(w http.ResponseWriter, resp *http.Response, eg egress
 		}
 	}
 	h.Set("X-Kilo-Proxy-Egress", eg.Label)
-	// Remove Content-Length only when we might transform nothing; keeping the
-	// upstream value is fine for a byte-for-byte passthrough, but Go will set
-	// chunked if absent. Copy it explicitly for non-streaming responses.
-	if cl := resp.Header.Get("Content-Length"); cl != "" && !strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "event-stream") {
-		h.Set("Content-Length", cl)
-	}
-	if strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "event-stream") {
+	ct := strings.ToLower(resp.Header.Get("Content-Type"))
+
+	if strings.Contains(ct, "event-stream") {
 		h.Set("Cache-Control", "no-cache")
 		h.Set("X-Accel-Buffering", "no")
+		w.WriteHeader(resp.StatusCode)
+		flusher, _ := w.(http.Flusher)
+		if flusher != nil {
+			flusher.Flush()
+		}
+		if modelAlias == "" {
+			copyFlush(w, flusher, resp.Body)
+			return
+		}
+		br := bufio.NewReaderSize(resp.Body, 32*1024)
+		for {
+			line, err := br.ReadBytes('\n')
+			if len(line) > 0 {
+				out := rewriteSSELine(line, upstreamModel, modelAlias)
+				if _, werr := w.Write(out); werr != nil {
+					return
+				}
+				if flusher != nil {
+					flusher.Flush()
+				}
+			}
+			if err != nil {
+				return
+			}
+		}
+	}
+
+	// Non-streaming JSON response for an aliased model: rewrite the model field
+	// back to the alias the client requested.
+	if modelAlias != "" && resp.StatusCode == http.StatusOK && strings.Contains(ct, "json") {
+		raw, err := io.ReadAll(resp.Body)
+		if err != nil {
+			w.WriteHeader(resp.StatusCode)
+			_, _ = w.Write(raw)
+			return
+		}
+		raw = rewriteModelField(raw, upstreamModel, modelAlias)
+		h.Set("Content-Length", strconv.Itoa(len(raw)))
+		w.WriteHeader(resp.StatusCode)
+		_, _ = w.Write(raw)
+		return
+	}
+
+	// Byte-for-byte passthrough.
+	if cl := resp.Header.Get("Content-Length"); cl != "" {
+		h.Set("Content-Length", cl)
 	}
 	w.WriteHeader(resp.StatusCode)
 	flusher, _ := w.(http.Flusher)
 	if flusher != nil {
 		flusher.Flush()
 	}
+	copyFlush(w, flusher, resp.Body)
+}
+
+func copyFlush(w http.ResponseWriter, flusher http.Flusher, r io.Reader) {
 	buf := make([]byte, 32*1024)
 	for {
-		n, err := resp.Body.Read(buf)
+		n, err := r.Read(buf)
 		if n > 0 {
 			if _, werr := w.Write(buf[:n]); werr != nil {
 				return

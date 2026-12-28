@@ -1,6 +1,6 @@
 # Kilo Router
 
-OpenAI-compatible router cho Kilo Free (`https://api.kilo.ai/api/gateway`, model `kilo-auto/free`).
+OpenAI-compatible router cho Kilo Free (`https://api.kilo.ai/api/gateway`). Model công khai: `auto/asnyctas` và `auto/auto` (cùng trỏ về một model gốc đã ẩn).
 Router thử **local IP trước**, gặp `429` thì đổi sang proxy sống, rồi Tor; local IP tự quay lại ưu tiên sau 1 giờ.
 Có web UI quản lý proxy, tool lọc proxy viết bằng Go (tích hợp trong cùng binary) và xử lý nhiều request đồng thời.
 
@@ -58,7 +58,8 @@ State lưu ở `~/.kiloproxy/state.json`. Dùng `REBUILD=1 ./start.sh` để bui
         "apiKey": "anonymous"
       },
       "models": {
-        "kilo-auto/free": {}
+        "auto/asnyctas": {},
+        "auto/auto": {}
       }
     }
   }
@@ -68,6 +69,13 @@ State lưu ở `~/.kiloproxy/state.json`. Dùng `REBUILD=1 ./start.sh` để bui
 Router nhận cả `/chat/completions` và `/v1/chat/completions` (cùng mọi path khác, trừ `/api/`),
 tự chuyển tiếp tới upstream. Hỗ trợ stream SSE. Header phản hồi `X-Kilo-Proxy-Egress` cho biết request đi qua
 `local`, `proxy <host>` hay `tor`. Có thể đặt `baseURL` là router này cho bất kỳ client OpenAI-compatible nào.
+
+## Model và alias
+
+- `auto/asnyctas` và `auto/auto` là 2 tên công khai, cùng trỏ về model gốc `kilo-auto/free` trên upstream.
+- `/v1/models` và `/models` chỉ trả về 2 alias trên; model gốc bị ẩn khỏi danh sách.
+- Request dùng alias được đổi `model` thành `kilo-auto/free` trước khi gửi upstream (các field khác giữ nguyên).
+- Phản hồi (JSON và SSE) được đổi `model` về alias client đã gửi.
 
 ## Cơ chế chọn egress
 
